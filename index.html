@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Age Calculator: Exact Age in Years, Months, Days</title>
+<meta name="description" content="Need your exact age for a form or birthday? Enter your date of birth to get years, months, days and your next birthday countdown. Try it free now.">
+<style>
+:root{color-scheme:light dark;--bg:#eef3f8;--card:#fff;--ink:#14263d;--line:#8ea2bb;--accent:#1d4ed8;--on:#fff;--err:#b00020}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a2a;--card:#182740;--ink:#e8eef7;--line:#58708f;--accent:#8fb4ff;--on:#0f1a2a;--err:#ff9aa8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
+main{max-width:36rem;margin:auto;padding:1.25rem}
+h1{font:700 2rem/1.2 Georgia,serif}
+.box{background:var(--card);border-top:6px solid var(--accent);padding:1rem}
+label{display:block;font-weight:600;margin:.5rem 0 .2rem}
+input,button{font:inherit;padding:.7rem;border:1px solid var(--line);border-radius:6px}
+input{width:100%;background:var(--card);color:var(--ink)}
+button{margin-top:1rem;cursor:pointer;background:none;color:var(--ink)}
+button[type=submit]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+#age{font:700 1.6rem/1.3 Georgia,serif;margin:1rem 0 .3rem}
+#err{color:var(--err);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1>Age Calculator</h1>
+<p>Find your exact age in years, months and days.</p>
+<form class="box" id="f" novalidate>
+<label for="dob">Date of birth</label><input type="date" id="dob" min="1900-01-01">
+<label for="on">Age at date</label><input type="date" id="on">
+<button type="submit">Calculate age</button> <button type="button" id="copy">Copy result</button> <button type="reset">Reset</button>
+<div aria-live="polite"><p id="err"></p><p id="age"></p><p id="more"></p></div>
+</form>
+
+<h2>How to use it</h2>
+<ol><li>Choose your date of birth.</li><li>Keep today’s date, or pick another one.</li><li>Press Calculate age.</li></ol>
+<h2>Example</h2>
+<p>Someone born on 15 March 2000 is 26 years, 9 months and 13 days old on 28 December 2026.</p>
+<h2>Frequently asked questions</h2>
+<h3>How is age calculated?</h3>
+<p>Full years are counted first, then full months, then the remaining days. If a month has no matching day, the count moves to the 1st of the next month.</p>
+<h3>What if I was born on 29 February?</h3>
+<p>In years without 29 February, this calculator counts your birthday on 1 March. Legal rules can differ by country.</p>
+<h3>Is my date of birth saved?</h3>
+<p>No. The calculation happens on your device and nothing is sent anywhere.</p>
+</main>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebApplication","name":"Age Calculator","applicationCategory":"UtilitiesApplication","operatingSystem":"Any"},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"How is age calculated?","acceptedAnswer":{"@type":"Answer","text":"Full years are counted first, then full months, then the remaining days. If a month has no matching day, the count moves to the 1st of the next month."}},
+{"@type":"Question","name":"What if I was born on 29 February?","acceptedAnswer":{"@type":"Answer","text":"In years without 29 February, this calculator counts your birthday on 1 March. Legal rules can differ by country."}},
+{"@type":"Question","name":"Is my date of birth saved?","acceptedAnswer":{"@type":"Answer","text":"No. The calculation happens on your device and nothing is sent anywhere."}}]}]}
+</script>
+<script>
+const DAY=864e5;
+function calc(b,t){
+  const [by,bm,bd]=b.split('-').map(Number), target=Date.parse(t), born=Date.parse(b);
+  const at=n=>{const last=new Date(Date.UTC(by,bm+n,0)).getUTCDate();
+    return last<bd?Date.UTC(by,bm+n,1):Date.UTC(by,bm-1+n,bd)};
+  const [ty,tm]=t.split('-').map(Number);
+  let m=(ty-by)*12+tm-bm; if(at(m)>target)m--;
+  const total=Math.round((target-born)/DAY);
+  let n=Math.floor(m/12); if(at(n*12)<target)n++;
+  return {y:Math.floor(m/12),m:m%12,d:Math.round((target-at(m))/DAY),total,next:Math.round((at(n*12)-target)/DAY)};
+}
+if(typeof document!=='undefined'){
+  const $=id=>document.getElementById(id);
+  const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+  const clear=()=>['err','age','more'].forEach(i=>$(i).textContent='');
+  $('on').value=$('on').defaultValue=today();
+  $('f').addEventListener('input',clear);
+  $('f').addEventListener('reset',clear);
+  $('f').addEventListener('submit',e=>{
+    e.preventDefault();clear();
+    const b=$('dob').value,t=$('on').value;
+    const msg=!b?'Enter your date of birth.':!t?'Enter the date to calculate your age on.':b<'1900-01-01'?'Use a date of birth from 1900 onward.':b>t?'Date of birth must be on or before the other date.':'';
+    if(msg){$('err').textContent=msg;return}
+    const r=calc(b,t),s=(n,w)=>n.toLocaleString('en')+' '+w+(n===1?'':'s');
+    $('age').textContent=s(r.y,'year')+', '+s(r.m,'month')+', '+s(r.d,'day');
+    $('more').textContent='Total: '+s(r.total,'day')+' ('+s(Math.floor(r.total/7),'full week')+'). '+(r.next?'Next birthday in '+s(r.next,'day')+'.':'Happy birthday!');
+  });
+  $('copy').addEventListener('click',()=>{
+    const text=$('age').textContent;
+    if(!text){$('err').textContent='Calculate your age first, then copy.';return}
+    Promise.resolve().then(()=>navigator.clipboard.writeText(text+'. '+$('more').textContent))
+      .then(()=>$('copy').textContent='Copied').catch(()=>$('err').textContent='Copy failed. Select the text and copy it.');
+    setTimeout(()=>$('copy').textContent='Copy result',2000);
+  });
+}
+</script>
+</body>
+</html>
